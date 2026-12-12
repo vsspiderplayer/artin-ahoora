@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Artin &amp; Ahoora</title>
+<meta name="claude:search" content="A single-screen friendship tribute for Artin and Ahoora. Thousands of glowing particles form the letter A, then ARTIN, AHOORA and both names together. Move the cursor or finger to scatter them, click to change the word. Dark aurora background, animated, English.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07061a;--ink:#f2effa;--dim:#8f8bb3;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Unbounded,system-ui,sans-serif}
+.aur{position:fixed;inset:-60px;z-index:0;filter:blur(80px) saturate(1.4);transition:transform .7s ease-out}
+.aur i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;opacity:.5;mix-blend-mode:screen}
+.aur i:nth-child(1){background:radial-gradient(circle,#4de1ff,transparent 65%);top:-25%;left:-15%;animation:d1 21s ease-in-out infinite alternate}
+.aur i:nth-child(2){background:radial-gradient(circle,#ffb347,transparent 65%);bottom:-30%;right:-20%;animation:d2 26s ease-in-out infinite alternate}
+.aur i:nth-child(3){background:radial-gradient(circle,#7a4dff,transparent 65%);top:25%;left:25%;animation:d3 31s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(35vw,30vh) scale(1.3) rotate(80deg)}}
+@keyframes d2{to{transform:translate(-40vw,-25vh) scale(.8) rotate(-60deg)}}
+@keyframes d3{50%{transform:translate(-20vw,25vh) scale(1.4)}to{transform:translate(25vw,-20vh) scale(.9)}}
+.vig{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(7,6,26,.85) 100%);pointer-events:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ui{position:fixed;z-index:2;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);text-align:center;pointer-events:none;padding:0 20px}
+#cap{font-weight:300;font-size:clamp(1rem,2.6vw,1.5rem);transition:opacity .35s,transform .35s,filter .35s}
+#cap.out{opacity:0;transform:translateY(10px);filter:blur(6px)}
+.hint{margin-top:10px;font-size:.7rem;font-weight:300;color:var(--dim);animation:fade 3s ease-in-out infinite alternate}
+@keyframes fade{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="vig"></div>
+<canvas id="c" aria-hidden="true"></canvas>
+<h1 class="sr">Artin and Ahoora</h1>
+<div class="ui"><div id="cap">Two names, one letter in common.</div><div class="hint">Move to scatter. Click to change.</div></div>
+
+<script>
+(function(){
+var cv=document.getElementById('c'),x=cv.getContext('2d'),cap=document.getElementById('cap'),aur=document.querySelector('.aur');
+var W,H,N,dpr=Math.min(devicePixelRatio||1,2),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+var C1=[77,225,255],C2=[255,179,71],C3=[255,110,160],C4=[160,130,255];
+function mix(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+var SC=[
+ {l:['A'],cap:'Two names, one letter in common.',col:function(t){return mix(C1,C2,t)}},
+ {l:['ARTIN'],cap:'Artin',col:function(t){return mix(C1,C4,t)}},
+ {l:['AHOORA'],cap:'Ahoora',col:function(t){return mix(C2,C3,t)}},
+ {l:['ARTIN','& AHOORA'],cap:'Better together.',col:function(t,i){return i?mix(C2,C3,t):mix(C1,C4,t)}}
+];
+var built=[],parts=[],cur=0,rings=[],shoots=[],ptr={x:0,y:0,last:-9},tm;
+
+function build(){
+  W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+  var newN=W>720?2600:1500;
+  var o=document.createElement('canvas');o.width=W;o.height=H;
+  var q=o.getContext('2d',{willReadFrequently:true});
+  built=SC.map(function(s){
+    q.clearRect(0,0,W,H);
+    var n=s.l.length,fs=Math.min(H*.5/n/1.05,W*.5);
+    function F(){return '900 '+fs+'px Unbounded,system-ui,sans-serif'}
+    q.font=F();var mw=1;s.l.forEach(function(t){mw=Math.max(mw,q.measureText(t).width)});
+    fs*=Math.min(1,W*.88/mw);q.font=F();
+    q.textAlign='center';q.textBaseline='middle';q.fillStyle='#fff';
+    var lh=fs*1.08,cy=H*.44;
+    s.l.forEach(function(t,i){q.fillText(t,W/2,cy+(i-(n-1)/2)*lh)});
+    var d=q.getImageData(0,0,W,H).data,cnt=0,mn=W,mxx=0,a,b;
+    for(b=0;b<H;b+=2)for(a=0;a<W;a+=2)if(d[(b*W+a)*4+3]>128){cnt+=4;if(a<mn)mn=a;if(a>mxx)mxx=a}
+    var g=Math.max(2.4,Math.sqrt(cnt/newN)),pts=[];
+    for(b=g/2;b<H;b+=g)for(a=g/2;a<W;a+=g){
+      if(d[(Math.floor(b)*W+Math.floor(a))*4+3]>128)pts.push([a+(Math.random()-.5)*g*.6,b+(Math.random()-.5)*g*.6,Math.round((b-cy)/lh+(n-1)/2)]);
+    }
+    for(var i=pts.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=pts[i];pts[i]=pts[j];pts[j]=t}
+    var tx=new Float32Array(newN),ty=new Float32Array(newN),cl=[];
+    for(var k=0;k<newN;k++){
+      var p=pts.length?pts[k<pts.length?k:Math.floor(Math.random()*pts.length)]:[W/2,H/2,0];
+      tx[k]=p[0];ty[k]=p[1];
+      cl.push(s.col(Math.max(0,Math.min(1,(p[0]-mn)/((mxx-mn)||1))),Math.max(0,Math.min(n-1,p[2]))));
+    }
+    return{tx:tx,ty:ty,cl:cl};
+  });
+  if(parts.length!==newN){
+    parts=[];
+    for(var i=0;i<newN;i++){var c=built[cur].cl[i];parts.push({x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,r:c[0],g:c[1],b:c[2]})}
+  }
+  N=newN;
+}
+
+function go(n){
+  cur=(n+SC.length)%SC.length;
+  cap.classList.add('out');
+  setTimeout(function(){cap.textContent=SC[cur].cap;cap.classList.remove('out')},350);
+  if(!reduce)for(var i=0;i<N;i++){var p=parts[i];p.vx+=-(p.y-H/2)*.03+(Math.random()-.5)*4;p.vy+=(p.x-W/2)*.03+(Math.random()-.5)*4}
+  sched();
+}
+function sched(){clearTimeout(tm);if(!reduce)tm=setTimeout(function(){go(cur+1)},6500)}
+
+function move(e){var t=e.touches?e.touches[0]:e;ptr.x=t.clientX;ptr.y=t.clientY;ptr.last=performance.now()/1000;
+  if(!reduce)aur.style.transform='translate('+(-(t.clientX/W-.5)*60)+'px,'+(-(t.clientY/H-.5)*60)+'px)'}
+addEventListener('pointermove',move);
+addEventListener('pointerdown',function(e){
+  move(e);rings.push({x:e.clientX,y:e.clientY,r:0,l:1});
+  for(var i=0;i<N;i++){var p=parts[i],dx=p.x-e.clientX,dy=p.y-e.clientY,d=Math.sqrt(dx*dx+dy*dy)||1;
+    if(d<520){var f=(1-d/520)*16;p.vx+=dx/d*f;p.vy+=dy/d*f}}
+  go(cur+1);
+});
+addEventListener('resize',function(){clearTimeout(build.t);build.t=setTimeout(build,200)});
+
+function glow(px,py,r,c,a){var g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba('+c+','+a+')');g.addColorStop(1,'rgba('+c+',0)');x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.28);x.fill()}
+
+function frame(t){
+  var tt=t/1000;
+  x.globalCompositeOperation='destination-out';
+  x.fillStyle='rgba(0,0,0,'+(reduce?1:.2)+')';x.fillRect(0,0,W,H);
+  x.globalCompositeOperation='lighter';
+  var mx,my,R,live=tt-ptr.last<4;
+  if(live){mx=ptr.x;my=ptr.y;R=Math.min(150,W*.3)}
+  else{mx=W/2+Math.cos(tt*.6)*W*.3;my=H*.44+Math.sin(tt*.9)*H*.18;R=95}
+  if(live)glow(mx,my,R*1.4,'255,255,255',.07);
+  if(!reduce&&Math.random()<.006)shoots.push({x:Math.random()*W,y:Math.random()*H*.5,vx:-(6+Math.random()*5),vy:2+Math.random()*3,l:1});
+  shoots=shoots.filter(function(s){return s.l>0});
+  shoots.forEach(function(s){s.x+=s.vx;s.y+=s.vy;s.l-=.016;x.strokeStyle='rgba(255,255,255,'+s.l*.8+')';x.lineWidth=1.5;x.beginPath();x.moveTo(s.x,s.y);x.lineTo(s.x-s.vx*6,s.y-s.vy*6);x.stroke()});
+  var T=built[cur],sz=W>720?2.3:2;
+  for(var i=0;i<N;i++){
+    var p=parts[i],ax=(T.tx[i]+Math.sin(tt*1.4+i)*.9-p.x)*.05,ay=(T.ty[i]+Math.cos(tt*1.2+i)*.9-p.y)*.05;
+    var dx=p.x-mx,dy=p.y-my,d2=dx*dx+dy*dy;
+    if(d2<R*R&&d2>.01){var d=Math.sqrt(d2),f=(1-d/R)*7;ax+=dx/d*f;ay+=dy/d*f}
+    p.vx=(p.vx+ax)*.86;p.vy=(p.vy+ay)*.86;p.x+=p.vx;p.y+=p.vy;
+    var c=T.cl[i];p.r+=(c[0]-p.r)*.07;p.g+=(c[1]-p.g)*.07;p.b+=(c[2]-p.b)*.07;
+    x.fillStyle='rgba('+(p.r|0)+','+(p.g|0)+','+(p.b|0)+',.9)';
+    x.fillRect(p.x,p.y,sz,sz);
+  }
+  rings=rings.filter(function(r){return r.l>0});
+  rings.forEach(function(r){r.r+=14;r.l-=.025;x.strokeStyle='rgba(255,255,255,'+r.l*.5+')';x.lineWidth=2;x.beginPath();x.arc(r.x,r.y,r.r,0,6.28);x.stroke()});
+  requestAnimationFrame(frame);
+}
+
+function start(){build();sched();requestAnimationFrame(frame)}
+var ready=false;function once(){if(ready)return;ready=true;start()}
+try{Promise.race([document.fonts.load('900 100px Unbounded'),new Promise(function(r){setTimeout(r,2500)})]).then(once,once)}catch(e){once()}
+})();
+</script>
+</body>
+</html>
